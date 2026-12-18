@@ -239,24 +239,6 @@ function redrawTitleTexture() {
   titleTexture.needsUpdate = true;
 }
 
-function updateTitleScale() {
-  // 1. Get the exact width of the 3D view at the title's depth
-  const visible = getVisibleSizeAtZ(titlePlane.position.z);
-
-  // 2. Convert 80px CSS margins into 3D World Units
-  // Formula: (Margin / WindowWidth) * Visible3DWidth
-  const margin3D = (80 / window.innerWidth) * visible.width;
-
-  // 3. Final Width is Total Visible Width minus both margins
-  const finalWidth = visible.width - (margin3D * 2);
-
-  // 4. Match the height based on the Canvas aspect ratio
-  const canvasAspect = titleCanvas.height / titleCanvas.width;
-  const finalHeight = finalWidth * canvasAspect;
-
-  titlePlane.scale.set(finalWidth, finalHeight, 1);
-}
-
 function layoutTitlePlane() {
   const visible = getVisibleSizeAtZ(titlePlane.position.z);
   const width = visible.width * 1.8;
@@ -289,21 +271,30 @@ function updateScrollFade() {
   setHeroVisible(heroT < 1);
 }
 
+let lastWidth = window.innerWidth;
+const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+
 function onResize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
 
+  // On phones the address bar shows/hides while scrolling, which fires
+  // "resize" with only the height changing. The hero is 100vh in CSS, so
+  // ignore those: redoing the layout there made the title shrink and flicker.
+  if (isTouchDevice && w === lastWidth) {
+    return;
+  }
+  lastWidth = w;
+
   // 1. Update Camera and Renderer
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(w, h);
 
-  // 2. Update Canvas Text (The "Drawing")
+  // 2. Redraw the title and size the planes exactly as on first load
   redrawTitleTexture();
-
-  // 3. Update 3D Plane (The "Sizing")
-  updateTitleScale();
+  layoutTitlePlane();
   updateBackdropScale();
 }
 
