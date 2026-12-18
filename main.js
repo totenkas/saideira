@@ -1,6 +1,5 @@
 import * as THREE from "https://esm.sh/three@0.163.0";
 import { GLTFLoader } from "https://esm.sh/three@0.163.0/examples/jsm/loaders/GLTFLoader.js";
-import { OBJLoader } from "https://esm.sh/three@0.163.0/examples/jsm/loaders/OBJLoader.js";
 import { RoomEnvironment } from "https://esm.sh/three@0.163.0/examples/jsm/environments/RoomEnvironment.js";
 
 const hero = document.getElementById("hero");
@@ -142,13 +141,6 @@ function loadGLB(url) {
   });
 }
 
-function loadOBJ(url) {
-  const loader = new OBJLoader();
-  return new Promise((resolve, reject) => {
-    loader.load(url, resolve, undefined, reject);
-  });
-}
-
 function createFallbackCup() {
   const cup = new THREE.Group();
   const bodyGeometry = new THREE.CylinderGeometry(0.95, 1.35, 3.4, 24, 1, true);
@@ -175,40 +167,22 @@ function createFallbackCup() {
 }
 
 async function loadCupModel() {
-  const candidates = [
-    { type: "glb", path: "./copo-americano.glb" },
-    { type: "glb", path: "./copo.glb" },
-    { type: "glb", path: "./model.glb" },
-    { type: "glb", path: "./assets/copo-americano.glb" },
-    { type: "glb", path: "./assets/models/copo-americano.glb" },
-    { type: "obj", path: "./copo-americano.obj" },
-    { type: "obj", path: "./copo.obj" },
-    { type: "obj", path: "./model.obj" },
-    { type: "obj", path: "./assets/copo-americano.obj" },
-    { type: "obj", path: "./assets/models/copo-americano.obj" },
-  ];
-
-  for (const candidate of candidates) {
-    try {
-      const model = candidate.type === "glb" ? await loadGLB(candidate.path) : await loadOBJ(candidate.path);
-      applyGlassLook(model);
-      normalizeModel(model);
-      glassGroup.add(model);
-      console.info(`Loaded cup model from ${candidate.path}`);
-      return;
-    } catch (_err) {
-      // Try next candidate.
-    }
+  try {
+    const model = await loadGLB("./copo-americano.glb");
+    applyGlassLook(model);
+    normalizeModel(model);
+    glassGroup.add(model);
+  } catch (err) {
+    console.warn("Could not load copo-americano.glb, using fallback cup geometry.", err);
+    glassGroup.add(createFallbackCup());
   }
-
-  const fallback = createFallbackCup();
-  glassGroup.add(fallback);
-  console.warn("No .glb/.obj model found. Using fallback cup geometry.");
 }
 
 loadCupModel();
 
 const clock = new THREE.Clock();
+let heroVisible = true;
+let frameId = null;
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function getVisibleSizeAtZ(worldZ) {
@@ -218,28 +192,6 @@ function getVisibleSizeAtZ(worldZ) {
   const width = height * camera.aspect;
   return { width, height };
 }
-
-// function redrawTitleTexture() {
-//   if (!titleContext) {
-//     return;
-//   }
-
-//   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-//   const texWidth = Math.max(2048, Math.floor(window.innerWidth * dpr * 2));
-//   const texHeight = 1600;
-//   titleCanvas.width = texWidth;
-//   titleCanvas.height = texHeight;
-
-//   titleContext.fillStyle = "#fff204";
-//   titleContext.fillRect(0, 0, texWidth, texHeight);
-//   titleContext.fillStyle = "rgba(0,0,0,1)";
-//   titleContext.textAlign = "center";
-//   titleContext.textBaseline = "middle";
-//   titleContext.font = `900 ${Math.floor(texHeight * 0.7)}px "Lion and Hare", "Arial Black", sans-serif`;
-//   titleContext.fillText("SAIDEIRA", texWidth * 0.5, texHeight * 0.5);
-
-//   titleTexture.needsUpdate = true;
-// }
 
 function redrawTitleTexture() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -311,6 +263,9 @@ function updateScrollFade() {
   glassGroup.visible = glassOpacity > 0.01;
 
   hero.style.opacity = String(1 - heroT);
+
+  // Stop rendering the WebGL scene once the hero has fully faded out.
+  setHeroVisible(heroT < 1);
 }
 
 function onResize() {
@@ -342,6 +297,7 @@ if (document.fonts && document.fonts.ready) {
 redrawTitleTexture();
 
 function tick() {
+  frameId = null;
   const elapsed = clock.getElapsedTime();
 
   if (!prefersReducedMotion) {
@@ -351,7 +307,17 @@ function tick() {
   }
 
   renderer.render(scene, camera);
-  requestAnimationFrame(tick);
+
+  if (heroVisible) {
+    frameId = requestAnimationFrame(tick);
+  }
 }
 
-tick();
+function setHeroVisible(visible) {
+  heroVisible = visible;
+  if (visible && frameId === null) {
+    frameId = requestAnimationFrame(tick);
+  }
+}
+
+setHeroVisible(window.scrollY < window.innerHeight * 0.95);

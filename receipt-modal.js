@@ -10,6 +10,11 @@
     return;
   }
 
+  // The bibliography lives only in the <template>; the small preview inside
+  // the porta-conta is a decorative copy, so keep it out of tab order.
+  receipt.innerHTML = receiptTemplate.innerHTML;
+  receipt.inert = true;
+
   function openModal() {
     modalContent.innerHTML = receiptTemplate.innerHTML;
     const title = modalContent.querySelector(".receipt-title");
