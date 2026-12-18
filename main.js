@@ -54,10 +54,20 @@ const titlePlane = new THREE.Mesh(
   })
 );
 titlePlane.position.z = -1.95; // Moves it forward/backward
-titlePlane.position.y = 0.15;   // Move it UP or DOWN
+titlePlane.position.y = 0.436;  // Move it UP or DOWN (0.436 lines it up with the centre of the cup)
 titlePlane.position.x = 0.0;   // Move it LEFT or RIGHT
 // titlePlane.scale.set(5, 2, 1); // Width, Height, Depth
 scene.add(titlePlane);
+
+// Opaque yellow backdrop behind everything. The glass (transmission) only
+// "sees" opaque objects, so without it the cup turns milky grey wherever the
+// title is not behind it, which is most of the cup on phones.
+const backdrop = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({ color: new THREE.Color("#fff204"), toneMapped: false })
+);
+backdrop.position.z = -4;
+scene.add(backdrop);
 
 const hemiLight = new THREE.HemisphereLight(0xffffff, 0x111111, 1.25);
 scene.add(hemiLight);
@@ -219,7 +229,13 @@ function redrawTitleTexture() {
   const fontSize = Math.floor(texHeight * 0.8);
   titleContext.font = `500 ${fontSize}px "Lion and Hare", "Arial Black", sans-serif`;
 
-  titleContext.fillText("SAIDEIRA", texWidth * 0.5, texHeight * 0.5);
+  // Centre the actual letters (not the em box) so the word sits exactly in
+  // the middle of the plane, and the plane's position lines it up with the cup.
+  titleContext.textBaseline = "alphabetic";
+  const metrics = titleContext.measureText("SAIDEIRA");
+  const glyphHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+  const baselineY = texHeight * 0.5 + glyphHeight * 0.5 - metrics.actualBoundingBoxDescent;
+  titleContext.fillText("SAIDEIRA", texWidth * 0.5, baselineY);
   titleTexture.needsUpdate = true;
 }
 
@@ -246,6 +262,11 @@ function layoutTitlePlane() {
   const width = visible.width * 1.8;
   const height = Math.min(visible.height * 0.9, width / 3.6);
   titlePlane.scale.set(width, height, 1);
+}
+
+function updateBackdropScale() {
+  const visible = getVisibleSizeAtZ(backdrop.position.z);
+  backdrop.scale.set(visible.width * 1.2, visible.height * 1.2, 1);
 }
 
 function updateScrollFade() {
@@ -283,12 +304,14 @@ function onResize() {
 
   // 3. Update 3D Plane (The "Sizing")
   updateTitleScale();
+  updateBackdropScale();
 }
 
 window.addEventListener("resize", onResize);
 window.addEventListener("scroll", updateScrollFade, { passive: true });
 updateScrollFade();
 layoutTitlePlane();
+updateBackdropScale();
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => {
     redrawTitleTexture();
