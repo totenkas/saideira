@@ -15,6 +15,33 @@
   receipt.innerHTML = receiptTemplate.innerHTML;
   receipt.inert = true;
 
+  // Phones and tablets have no hover: the porta-conta scrolls in closed and
+  // opens once it reaches the middle of the screen; it closes again when it
+  // leaves the screen, so it can open again next time.
+  const book = document.querySelector(".porta-conta-book");
+  const smallScreen = window.matchMedia("(max-width: 960px)");
+
+  function updateBook() {
+    if (!smallScreen.matches) {
+      book.classList.remove("is-open");
+      return;
+    }
+    const rect = book.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const centerOffset = Math.abs(rect.top + rect.height / 2 - vh / 2) / vh;
+    if (centerOffset < 0.12) {
+      book.classList.add("is-open");
+    } else if (rect.bottom < 0 || rect.top > vh) {
+      book.classList.remove("is-open");
+    }
+  }
+
+  if (book) {
+    window.addEventListener("scroll", updateBook, { passive: true });
+    window.addEventListener("resize", updateBook);
+    updateBook();
+  }
+
   function openModal() {
     modalContent.innerHTML = receiptTemplate.innerHTML;
     const title = modalContent.querySelector(".receipt-title");

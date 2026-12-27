@@ -450,19 +450,22 @@ body {
   font-size: clamp(1.5rem, 1.8vw, 1.75rem);
 }
 
-.porta-conta-book:hover .porta-conta-closed {
+.porta-conta-book:hover .porta-conta-closed,
+.porta-conta-book.is-open .porta-conta-closed {
   transform: rotateY(-108deg) rotateZ(-3deg) translateX(-3%) translateZ(0);
   opacity: 0.18;
   filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.18));
 }
 
-.porta-conta-book:hover .porta-conta-open {
+.porta-conta-book:hover .porta-conta-open,
+.porta-conta-book.is-open .porta-conta-open {
   opacity: 1;
   transform: rotateY(0deg) rotateZ(0deg) scale(1) translateX(0) translateY(0);
   filter: drop-shadow(0 28px 42px rgba(0, 0, 0, 0.24));
 }
 
-.porta-conta-book:hover .porta-conta-flap {
+.porta-conta-book:hover .porta-conta-flap,
+.porta-conta-book.is-open .porta-conta-flap {
   opacity: 1;
   transform: rotateY(0deg) rotateZ(0deg) scale(1) translateX(0) translateY(0);
   filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.18));
@@ -472,7 +475,8 @@ body {
     filter 760ms ease;
 }
 
-.porta-conta-book:hover .receipt {
+.porta-conta-book:hover .receipt,
+.porta-conta-book.is-open .receipt {
   opacity: 1;
   transform: translate3d(0, 0.8%, 0) rotateZ(0deg) scale(1);
   transition: opacity 140ms linear 520ms;
@@ -708,19 +712,54 @@ body {
 }
 
 @media (max-width: 960px) {
+  /* Porta-conta: closed it fills most of the screen; when it opens the left
+     cover slides off the left edge and the right page (the bill) stays
+     centred. The closed book is the right half of the image (x 306–623 of
+     623), centred at 74.56% of its width. */
+  .receipt-stage {
+    display: block;
+    padding: 10vh 0 14vh;
+    overflow-x: clip;
+  }
+
+  .porta-conta-book {
+    --book-w: min(157vw, 85svh);
+    width: var(--book-w);
+    margin-left: calc(50% - 0.7456 * var(--book-w));
+  }
+
+  .receipt {
+    padding: 4.2% 3% 4% 3.6%;
+    font-size: calc(var(--book-w) * 0.0108);
+  }
+
+  .receipt-title {
+    font-size: calc(var(--book-w) * 0.016);
+  }
+
   .image-section {
     min-height: 140vh;
   }
 
+  /* Vertical card on phones: the photo is cropped around Garrincha */
+  .feature-flip-card {
+    width: min(84vw, 460px);
+    aspect-ratio: 3 / 4;
+  }
+
+  .feature-image {
+    object-position: 28% center;
+  }
+
   .blackboard-stage {
-    min-height: 100svh;
-    padding: 24px 12px;
+    min-height: 0;
+    padding: 10vh 12px;
   }
 
   .menu-card {
     width: 100%;
     max-width: 640px;
-    min-height: calc(100svh - 48px);
+    min-height: min(calc(100svh - 48px), 620px);
     display: flex;
     flex-direction: column;
     border-width: 6px;
@@ -765,27 +804,5 @@ body {
     position: static;
     height: auto;
     padding: 2vh 0 10vh;
-  }
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .porta-conta-closed {
-    opacity: 0.18;
-    transform: rotateY(-108deg) rotateZ(-3deg) translateX(-3%);
-  }
-
-  .porta-conta-open {
-    opacity: 1;
-    transform: rotateY(0deg) rotateZ(0deg) scale(1) translateX(0) translateY(0);
-  }
-
-  .porta-conta-flap {
-    opacity: 1;
-    transform: rotateY(0deg) rotateZ(0deg) scale(1) translateX(0) translateY(0);
-  }
-
-  .receipt {
-    opacity: 1;
-    transform: none;
   }
 }
